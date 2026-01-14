@@ -1,0 +1,195 @@
+---
+description: Enforce mutation testing to ensure test suite quality by killing all surviving mutants
+globs: "**/*"
+alwaysApply: true
+---
+
+# Mutation Testing Rule
+
+Enforce mutation testing to ensure test suite quality by killing all surviving mutants.
+
+<rule>
+name: mutation_testing
+description: Require mutation testing and elimination of all surviving mutants
+
+filters:
+  # Apply after test implementation
+  - type: content
+    pattern: "(?i)(test|testing|coverage|mutant|mutation)"
+  # Apply to test file changes
+  - type: file_change
+    pattern: "tests/**/*"
+  # Apply after feature completion
+  - type: content
+    pattern: "(?i)(complete|done|finished|implement)"
+
+actions:
+  - type: enforce
+    message: |
+      MUTATION TESTING PROTOCOL
+
+      **PRINCIPLE**: Kill ALL surviving mutants. Zero tolerance for mutant survivors.
+
+      **WHAT IS MUTATION TESTING**:
+      - Introduces small changes (mutations) to source code
+      - Tests should detect these changes and fail
+      - If tests still pass, the mutant "survived" = inadequate tests
+      - Goal: 100% mutant kill rate
+
+      **MANDATORY WORKFLOW**:
+
+      1. **AFTER IMPLEMENTING TESTS**:
+         - Run mutation testing on the newly implemented code
+         - Use mutation testing framework (mutmut for Python, Stryker for JS/TS)
+         - Identify all surviving mutants
+
+      2. **ANALYZE SURVIVORS**:
+         - For each surviving mutant:
+           * Understand what mutation was made
+           * Identify why tests didn't catch it
+           * Determine missing test case or assertion
+
+      3. **KILL ALL MUTANTS**:
+         - Write additional tests to kill each survivor
+         - Improve existing tests if assertions are weak
+         - Re-run mutation testing to verify kill
+         - Repeat until 100% mutants killed
+
+      4. **VERIFICATION**:
+         - Final mutation test run must show 0 survivors
+         - Document mutation score (should be 100%)
+         - Only proceed to next task when all mutants killed
+
+      **MUTATION TESTING COMMANDS**:
+
+      Python (mutmut):
+      ```bash
+      # Run mutation testing
+      mutmut run
+      
+      # Show results
+      mutmut results
+      
+      # Show survivors
+      mutmut show
+      
+      # Apply specific mutant to see it
+      mutmut apply <mutant_id>
+      ```
+
+      JavaScript/TypeScript (Stryker):
+      ```bash
+      # Run mutation testing
+      npx stryker run
+      
+      # With config
+      npx stryker run --config stryker.conf.js
+      ```
+
+      **COMMON MUTATION TYPES**:
+      - Arithmetic operators (+ to -, * to /)
+      - Comparison operators (> to >=, == to !=)
+      - Boolean logic (and to or, not removal)
+      - Return values (True to False, 0 to 1)
+      - Remove line/statement
+      - Change constants
+
+      **TEST QUALITY INDICATORS**:
+      - 100% mutation score = Excellent test suite
+      - 90-99% = Good, but improve
+      - < 90% = Inadequate testing
+      - Survivors = Specific gaps in test coverage
+
+      **INTEGRATION WITH TDD**:
+      - Write tests (Red)
+      - Implement code (Green)
+      - Run mutation tests
+      - Kill all survivors with better tests
+      - Refactor (Refactor)
+      - Re-verify mutation score
+
+      **WHEN TO RUN MUTATION TESTS**:
+      - After completing feature implementation
+      - After achieving 100% code coverage
+      - Before marking task as complete
+      - After significant refactoring
+      - When user requests "mutation test"
+
+      **REPORTING**:
+      Always report mutation testing results:
+      - Total mutants generated
+      - Mutants killed
+      - Mutants survived
+      - Mutation score percentage
+      - List of surviving mutants (if any)
+
+examples:
+  - input: |
+      User: "I've completed the login function"
+      
+      Response:
+      # Mode: ACT
+      
+      Great! Now running mutation testing to verify test quality...
+      
+      ```bash
+      mutmut run --paths-to-mutate=src/auth/login.py
+      ```
+      
+      Results:
+      - Total mutants: 15
+      - Killed: 12
+      - Survived: 3
+      - Score: 80%
+      
+      Found 3 survivors. Let me analyze and kill them:
+      
+      Survivor 1: Changed '>' to '>=' on line 42
+      - Missing test: edge case for exact boundary value
+      - Adding test...
+      
+      [Continue until all killed]
+    output: "Proper mutation testing workflow"
+
+  - input: |
+      User: "Run mutation tests"
+      
+      Response:
+      Running mutation testing on recently modified code...
+      
+      ```bash
+      mutmut run
+      ```
+      
+      Results: 45 mutants, 45 killed, 0 survived
+      Mutation Score: 100% ✅
+      
+      All mutants killed! Test suite is robust.
+    output: "100% mutation score achieved"
+
+  - input: |
+      Mutation test shows survivor:
+      - Line 23: Changed 'and' to 'or'
+      - Tests still pass
+      
+      Response:
+      This survivor indicates missing test for the specific condition.
+      The logic should fail when conditions are OR'd instead of AND'd.
+      
+      Adding test case:
+      ```python
+      def test_both_conditions_required():
+          # Should fail if only one condition is True
+          result = function(condition_a=True, condition_b=False)
+          assert result == False
+      ```
+      
+      Re-running mutation test... Mutant killed! ✅
+    output: "Analyzing and killing specific mutant"
+
+metadata:
+  priority: high
+  version: 1.0
+  enforcement: strict
+  dependencies: ["test-driven-development", "atomic-task-planning"]
+</rule>

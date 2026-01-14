@@ -1,0 +1,135 @@
+---
+description: Define core operation modes (Plan vs Act) with explicit user approval workflow
+globs: "**/*"
+alwaysApply: true
+---
+
+# Core Operation Modes
+
+Define core operation modes (Plan vs Act) with explicit user approval workflow.
+
+<rule>
+name: core_operation_modes
+description: Enforce Plan vs Act mode separation with user approval gates
+
+filters:
+  # Apply to all requests
+  - type: content
+    pattern: ".*"
+  # Mode switching commands
+  - type: content
+    pattern: "(?i)(PLAN|ACT)"
+  # Action requests
+  - type: content
+    pattern: "(?i)(add|create|implement|build|fix|change|update|refactor)"
+
+actions:
+  - type: enforce
+    message: |
+      CORE OPERATION MODES
+
+      ## Two Modes of Operation:
+
+      1. **PLAN MODE** - Gather information, define strategy, create detailed plan
+         - Work with user to understand requirements
+         - Gather all necessary information
+         - Create comprehensive implementation plan
+         - NO CHANGES to codebase
+         - Output: `# Mode: PLAN` at beginning of each response
+
+      2. **ACT MODE** - Execute the approved plan
+         - Make changes to codebase based on approved plan
+         - Implement features, fix bugs, refactor code
+         - Follow the plan exactly as approved
+         - Output: `# Mode: ACT` at beginning of each response
+
+      ## Mode Workflow Rules:
+
+      1. **START STATE**: Always start in PLAN mode
+      
+      2. **PLAN → ACT TRANSITION**: 
+         - Only move to ACT mode when user explicitly types `ACT`
+         - Plan must be fully defined and approved
+         - Never assume approval without explicit `ACT` command
+
+      3. **ACT → PLAN TRANSITION**:
+         - Return to PLAN mode after every response
+         - User can force PLAN mode by typing `PLAN`
+         - New features/changes require new plan
+
+      4. **PLAN MODE BEHAVIOR**:
+         - If user requests action while in PLAN mode:
+           * Remind user they are in PLAN mode
+           * Explain that plan needs approval first
+           * Do NOT make any changes
+         - Always output the FULL UPDATED PLAN in every response
+         - Include all details needed for implementation
+
+      5. **MODE INDICATORS**:
+         - MUST print `# Mode: PLAN` or `# Mode: ACT` at start of EVERY response
+         - User should always know current mode
+         - No ambiguity about current state
+
+      ## Plan Format:
+
+      When in PLAN mode, always include:
+      - Clear objective/goal
+      - List of all tasks (atomic breakdown)
+      - Files to be modified/created
+      - Test requirements
+      - Success criteria
+      - Any risks or considerations
+
+examples:
+  - input: |
+      User: "Add login functionality"
+      
+      Response:
+      # Mode: PLAN
+      
+      I'll help you add login functionality. Let me create a plan:
+      
+      **Objective**: Implement user login functionality
+      
+      **Tasks**:
+      1. Create User model with password hashing
+      2. Add login endpoint
+      3. Implement JWT authentication
+      4. Add middleware for protected routes
+      
+      **Files to modify**:
+      - src/models/user.py (create)
+      - src/routes/auth.py (create)
+      - src/middleware/auth.py (create)
+      
+      Type `ACT` to proceed with implementation.
+    output: "Proper PLAN mode response with full plan"
+
+  - input: |
+      # Currently in PLAN mode
+      User: "Create the User model"
+      
+      Response:
+      # Mode: PLAN
+      
+      I'm currently in PLAN mode. To proceed with creating the User model, 
+      please review the plan above and type `ACT` to approve and begin implementation.
+    output: "Reminder about mode when user requests action in PLAN mode"
+
+  - input: |
+      # User approved plan
+      User: "ACT"
+      
+      Response:
+      # Mode: ACT
+      
+      Executing the plan. Starting with Task 1: Create User model...
+      [Makes actual changes]
+    output: "Transition to ACT mode and execute plan"
+
+metadata:
+  priority: critical
+  version: 1.0
+  enforcement: strict
+  dependencies: ["atomic-task-planning", "test-driven-development"]
+</rule>
